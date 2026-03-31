@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 import math
 import numpy as np
+import asyncio
 
 from database import engine, Base, get_db, AsyncSessionLocal
 import models
@@ -15,6 +16,17 @@ from services.ml_predictor import predict_trendline
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.decorator import cache
+
+async def periodic_ingestion():
+    while True:
+        await asyncio.sleep(900)  # 15 minutes delay (900 seconds)
+        try:
+            async with AsyncSessionLocal() as session:
+                print("Running periodic data ingestion...")
+                await ingest_all_data(session)
+                print("Periodic data ingestion complete.")
+        except Exception as e:
+            print(f"Error in periodic ingestion: {e}")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -31,6 +43,9 @@ async def lifespan(app: FastAPI):
         await ingest_all_data(session)
         print("Data ingestion complete.")
         
+    # Start background polling task
+    asyncio.create_task(periodic_ingestion())
+    
     yield
 
 app = FastAPI(title="Stock Data Intelligence Dashboard APIs", lifespan=lifespan)

@@ -74,6 +74,21 @@ export default function Dashboard() {
       // Wait, ensure we reset loading state
       setLoading(false);
     });
+
+    // Auto-refresh polling every 5 minutes (300000 ms) silently without triggering the loading overlay
+    const interval = window.setInterval(() => {
+      Promise.all([
+        fetch(`${API_BASE}/data/${selectedSymbol}`).then(r => r.json()),
+        fetch(`${API_BASE}/summary/${selectedSymbol}`).then(r => r.json()),
+        fetch(`${API_BASE}/predict/${selectedSymbol}`).then(r => r.json()).catch(() => null)
+      ]).then(([dataRes, summaryRes, predRes]) => {
+        setStockData(dataRes);
+        setSummary(summaryRes);
+        setPrediction(predRes);
+      }).catch(err => console.error("Auto-refresh fetch error:", err));
+    }, 300000);
+
+    return () => window.clearInterval(interval);
   }, [selectedSymbol]);
 
   // Handle Comparison
@@ -97,8 +112,8 @@ export default function Dashboard() {
       {
         label: 'Closing Price',
         data: stockData.map(d => d.close),
-        borderColor: '#3b82f6',
-        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+        borderColor: '#eab308',
+        backgroundColor: 'rgba(234, 179, 8, 0.15)',
         fill: true,
         tension: 0.4,
         pointRadius: 0,
@@ -107,7 +122,7 @@ export default function Dashboard() {
       {
         label: '7-Day MA',
         data: stockData.map(d => d.ma_7),
-        borderColor: '#f59e0b',
+        borderColor: '#fb923c',
         borderDash: [5, 5],
         tension: 0.4,
         pointRadius: 0,
@@ -134,7 +149,7 @@ export default function Dashboard() {
     chartData.datasets.push({
       label: 'Trendline Prediction',
       data: paddedPrediction,
-      borderColor: '#10b981',
+      borderColor: '#facc15',
       borderDash: [2, 4],
       tension: 0,
       fill: false,
